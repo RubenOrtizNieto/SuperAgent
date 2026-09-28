@@ -12,9 +12,16 @@ SuperAgent/
 │   └── schema.sql                      # Esquema DDL relacional (incidencias, horas Dev/Cliente, RACI)
 ├── services/
 │   ├── database_service.py             # Almacenamiento estructurado SQLite/PostgreSQL y exportador Excel
-│   └── pptx_generator_service.py       # Motor generador de PowerPoint para Steering Committee
+│   ├── pptx_generator_service.py       # Motor generador de PowerPoint para Steering Committee
+│   ├── token_optimizer_engine.py       # ⚡ Motor de poda de JSON, minificación, sanitización y caché TTL
+│   └── token_metering_service.py       # 📈 Medición de consumo y cortacircuitos de presupuesto CLEAR
+├── .agents/
+│   └── skills/
+│       └── token-budget-optimizer/     # 🎯 Skill Antigravity de frugalidad y optimización de contexto
 ├── scripts/
-│   └── generate_monthly_artifacts.py   # Script de generación mensual de Excel y PPTX
+│   ├── generate_monthly_artifacts.py   # Generación de Excel y PPTX
+│   ├── test_mcp_servers.py             # Test suite protocolar de servidores MCP
+│   └── benchmark_token_savings.py      # Benchmark cuantitativo de ahorro de tokens (-41.3% global)
 ├── reports/                            # Artefactos ejecutivos generados (.xlsx y .pptx)
 ├── prompts/
 │   ├── meta_agent_system_prompt.md     # Prompt Maestro del Meta-Agente Orquestador

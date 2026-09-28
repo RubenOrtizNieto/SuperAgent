@@ -3,10 +3,18 @@ Framework Base para Servidores MCP (Model Context Protocol)
 Especificación: JSON-RPC 2.0 sobre stdio (Compatible con Claude Desktop, Antigravity y SDKs de MCP)
 """
 
+import os
 import sys
 import json
 import logging
 from typing import Callable, Dict, Any, List, Optional
+
+# Añadir ruta de servicios para importar TokenOptimizer
+SERVICES_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "services"))
+if SERVICES_DIR not in sys.path:
+    sys.path.insert(0, SERVICES_DIR)
+
+from token_optimizer_engine import TokenOptimizer, TTLCache
 
 # Logging a stderr para no interferir con el canal stdio JSON-RPC
 logging.basicConfig(
@@ -23,6 +31,7 @@ class MCPServer:
         self.version = version
         self.tools: Dict[str, Dict[str, Any]] = {}
         self.handlers: Dict[str, Callable] = {}
+        self.cache = TTLCache(default_ttl_seconds=90)
 
     def register_tool(self, name: str, description: str, parameters_schema: Dict[str, Any], handler: Callable):
         """Registra una herramienta con su esquema JSON Schema y su función ejecutora."""
@@ -88,8 +97,10 @@ class MCPServer:
                     }
                 }
 
-            try:
-                result_content = self.handlers[tool_name](**arguments)
+            # Verificación en Caché TTL para llamadas de lectura
+            cached_result = self.cache.get(tool_name, arguments)
+            if cached_result is not None:
+                logger.info(f"[TokenOptimizer Cache HIT] Herramienta '{tool_name}' devuelta desde memoria.")
                 return {
                     "jsonrpc": "2.0",
                     "id": req_id,
@@ -97,7 +108,36 @@ class MCPServer:
                         "content": [
                             {
                                 "type": "text",
-                                "text": json.dumps(result_content, ensure_ascii=False, indent=2) if isinstance(result_content, (dict, list)) else str(result_content)
+                                "text": cached_result
+                            }
+                        ],
+                        "isError": False
+                    }
+                }
+
+            try:
+                raw_result = self.handlers[tool_name](**arguments)
+                
+                # Optimización de tokens y poda de payload
+                optimized_text = TokenOptimizer.minify_and_serialize(raw_result, max_token_limit=1500)
+                original_est = TokenOptimizer.estimate_tokens(str(raw_result))
+                optimized_est = TokenOptimizer.estimate_tokens(optimized_text)
+                savings = max(0, original_est - optimized_est)
+                savings_pct = (savings / max(original_est, 1)) * 100
+                logger.info(f"[TokenOptimizer] '{tool_name}' -> Estimado: {original_est}t -> {optimized_est}t (Ahorro: {savings_pct:.1f}%)")
+
+                # Almacenar en caché TTL si es operación idempotente de lectura
+                if tool_name.startswith(("get_", "jira_get", "filter_", "find_", "outlook_find", "aws_s3_check")):
+                    self.cache.set(tool_name, arguments, optimized_text, ttl=90)
+
+                return {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": optimized_text
                             }
                         ],
                         "isError": False

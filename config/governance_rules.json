@@ -60,7 +60,18 @@
         "value": 50000,
         "unit": "tokens",
         "description": "Presupuesto máximo de tokens por sesión completa. Incluye todos los agentes involucrados.",
+        "warning_threshold_pct": 0.70,
         "action_on_breach": "pause_and_escalate"
+      },
+      "token_budget_optimization": {
+        "enabled": true,
+        "framework": "TokenOptimizer_Engine",
+        "mcp_payload_pruning": true,
+        "zero_whitespace_minification": true,
+        "html_sanitization": true,
+        "cloudwatch_stacktrace_compression": true,
+        "mcp_response_ttl_cache_seconds": 90,
+        "max_tool_output_tokens": 1500
       },
       "max_iterations_per_task": {
         "value": 5,

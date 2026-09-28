@@ -16,7 +16,7 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone, timedelta
 
 sys.path.append(os.path.dirname(__file__))
-from core_mcp_framework import MCPServer, logger
+from core_mcp_framework import MCPServer, logger, TokenOptimizer
 
 
 class AWSClient:
@@ -44,9 +44,11 @@ class AWSClient:
 
             events = []
             for ev in resp.get("events", []):
+                # Compresión de trazas de excepción para economizar tokens
+                compressed_msg = TokenOptimizer.compress_stacktrace(ev.get("message", ""))
                 events.append({
                     "timestamp": ev.get("timestamp"),
-                    "message": ev.get("message"),
+                    "message": compressed_msg,
                     "log_stream": ev.get("logStreamName")
                 })
 
