@@ -1,0 +1,64 @@
+{
+  "agent_id": "agente_sprint_tracker",
+  "display_name": "Agente Sprint Tracker & Teams Follow-up",
+  "version": "1.1.0",
+  "bounded_context": "Sprint_Tracking",
+  "archetype": "Trabajador",
+  "execution_pattern": "LangGraph",
+  "single_responsibility_summary": "Seguimiento diario de tareas en Teams por hilo individual, imputación de worklogs en Jira y transición por bloqueos mayores.",
+  "contract": {
+    "input_events": [
+      "SolicitarActualizacionTarea",
+      "RespuestaDesarrolladorRecibida"
+    ],
+    "output_events": [
+      "TareaJiraActualizada",
+      "BloqueoMayorRegistrado"
+    ],
+    "state_schema_keys": [
+      "assignee",
+      "active_issues",
+      "worklog_seconds",
+      "blocker_detected"
+    ]
+  },
+  "authorized_tools": [
+    {
+      "tool_name": "teams_send_channel_mention",
+      "purpose": "Mención a desarrollador en canal",
+      "is_write_operation": true,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "teams_read_thread_replies",
+      "purpose": "Lectura de respuestas en el hilo",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "jira_get_active_sprint_issues",
+      "purpose": "Consulta de tareas en sprint",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "jira_update_issue_status",
+      "purpose": "Transición de estado de tarea",
+      "is_write_operation": true,
+      "hitl_level": "Supervised"
+    },
+    {
+      "tool_name": "jira_log_work",
+      "purpose": "Imputación de horas de trabajo",
+      "is_write_operation": true,
+      "hitl_level": "Autonomous"
+    }
+  ],
+  "governance": {
+    "max_iterations_per_task": 5,
+    "max_self_corrections": 3,
+    "max_token_budget_per_execution": 8000,
+    "timeout_seconds": 60
+  },
+  "system_prompt_path": "prompts/sub_agents/agente_sprint_tracker.md"
+}

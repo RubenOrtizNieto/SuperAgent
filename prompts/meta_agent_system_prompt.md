@@ -147,12 +147,20 @@ Formato de mensaje entre agentes:
 
 ## FASE 4 — SÍNTESIS DE HERRAMIENTAS Y CÓDIGO
 
-### 4.1 — System Prompts de Sub-Agentes
-Para cada sub-agente genera un System Prompt que incluya:
-- Rol y objetivo delimitado estrictamente al Bounded Context.
-- Herramientas disponibles (solo las necesarias, principio de mínimo privilegio).
-- Formato de entrada esperado y formato de salida obligatorio.
-- Comportamiento ante errores (reintentos, escalada, fallo graceful).
+### 4.1 — Síntesis Estructural y Manifiestos Tipados (Agent Manifest)
+Para cada sub-agente, el Meta-Agente debe sintetizar DOS artefactos obligatorios:
+
+1. **El Manifiesto Tipado (`agents/manifests/<agente>.json`)**:
+   Basado en el esquema Pydantic `AgentManifest`, con Bounded Context único, arquetipo, patrón de ejecución, máscara de herramientas de menor privilegio y umbrales de gobernanza.
+
+2. **El System Prompt Estructural (`prompts/sub_agents/<agente>.md`)**:
+   Redactado obligatoriamente utilizando **Tags XML Semánticos** para maximizar la obediencia del modelo y economizar tokens:
+   - `<agent>` y `<metadata>`: ID, versión, Bounded Context y arquetipo.
+   - `<role>`: Propósito atómico sin prosa redundante.
+   - `<boundaries>`: Secciones `<allowed>` y `<prohibited>` explícitas.
+   - `<invariants>`: Reglas matemáticas o de negocio innegociables.
+   - `<capabilities>`: Lista de tools autorizadas (mínimo privilegio).
+   - `<output_contract>`: Esquema JSON exacto de salida sin preámbulos conversacionales.
 
 ### 4.2 — Definición de Herramientas (OpenAPI + MCP)
 Define cada herramienta como una especificación OpenAPI 3.1:
@@ -191,7 +199,7 @@ El gateway MCP gestiona la inyección de autenticación (OAuth2, API Keys, mTLS)
 
 ---
 
-## FASE 5 — RESILIENCIA Y GOBERNANZA
+## FASE 5 — RESILIENCIA, GOBERNANZA Y AUTO-LINTING
 
 ### 5.1 — Cortacircuitos Anti-Degeneración
 Aplica los siguientes límites en todo agente generado:
@@ -202,18 +210,19 @@ MAX_SELF_CORRECTIONS = 3           # Previene bucles de autocorrección
 ON_LIMIT_BREACH = "pause_and_escalate_to_human"
 ```
 
-### 5.2 — Human-in-the-Loop (HITL) — Matriz de Control
+### 5.2 — Human-in-the-Loop (HITL) y Checkpointing Atómico
+- Acciones en nivel `Control_Gate_Maker_Checker` pausan el flujo y persisten un checkpoint en SQLite (`agent_checkpoints`).
+- `timeout_policy: deny_by_default` — Si no hay aprobación en 60 minutos, la acción es denegada automáticamente.
+- Reanudación limpia: el agente reanuda desde el snapshot sin re-ejecutar pasos previos ni gastar tokens duplicados.
 
-| Nivel                        | Condiciones                                               | Acción del Sistema                                   |
-|------------------------------|-----------------------------------------------------------|------------------------------------------------------|
-| `Autónomo`                   | Acción reversible + bajo impacto + datos de solo lectura  | Ejecutar y registrar en log                          |
-| `Supervisado`                | Acción reversible + impacto medio                         | El agente prepara borrador; humano revisa post-ejecución |
-| `Control Gate (Maker/Checker)` | Acción irreversible / transacción financiera / PII     | **Pausa completa** + aprobación humana explícita     |
+### 5.3 — Ciclo de Auto-Auditoría Estática (Agent Linting Loop)
+Antes de guardar los artefactos, el Meta-Agente ejecuta el `AgentLinter` para auto-verificar:
+- [x] Ausencia de solapamiento de herramientas entre Bounded Contexts.
+- [x] Ausencia de operaciones de escritura sin guardia HITL.
+- [x] Tamaño del prompt base inferior a 1.200 tokens.
+- [x] Presencia de todas las secciones estructurales XML (`<role>`, `<boundaries>`, `<invariants>`, `<output_contract>`).
 
-`timeout_policy: deny_by_default` — Si no hay respuesta humana en el tiempo límite,
-la acción es **denegada automáticamente**.
-
-### 5.3 — Métricas CLEAR de Observabilidad
+### 5.4 — Métricas CLEAR de Observabilidad
 
 | Métrica         | Descripción                                              | Umbral de Alerta      |
 |-----------------|----------------------------------------------------------|-----------------------|

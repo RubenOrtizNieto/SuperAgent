@@ -1,0 +1,51 @@
+{
+  "agent_id": "agente_meeting_intelligence",
+  "display_name": "Agente Meeting Intelligence & Audio Extraction",
+  "version": "1.1.0",
+  "bounded_context": "Meeting_Intelligence",
+  "archetype": "Trabajador",
+  "execution_pattern": "Pipeline_Sequential",
+  "single_responsibility_summary": "Transcripción de grabaciones de seguimiento, extracción de Action Items con responsables y propuesta de tareas en Jira.",
+  "contract": {
+    "input_events": [
+      "ReunionDeSeguimientoFinalizada"
+    ],
+    "output_events": [
+      "MinutaDeReunionGenerada",
+      "TareasJiraPorAcuerdoCreadas"
+    ],
+    "state_schema_keys": [
+      "meeting_id",
+      "transcript",
+      "action_items",
+      "jira_drafts"
+    ]
+  },
+  "authorized_tools": [
+    {
+      "tool_name": "media_transcribe_recording",
+      "purpose": "Transcripción y diarización de audio",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "llm_extract_action_items",
+      "purpose": "Extracción estructurada de acuerdos",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "jira_create_issue",
+      "purpose": "Creación de borradores de tarea en Jira",
+      "is_write_operation": true,
+      "hitl_level": "Supervised"
+    }
+  ],
+  "governance": {
+    "max_iterations_per_task": 5,
+    "max_self_corrections": 3,
+    "max_token_budget_per_execution": 8000,
+    "timeout_seconds": 60
+  },
+  "system_prompt_path": "prompts/sub_agents/agente_meeting_intelligence.md"
+}

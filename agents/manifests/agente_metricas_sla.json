@@ -1,0 +1,59 @@
+{
+  "agent_id": "agente_metricas_sla",
+  "display_name": "Agente Motor Analítico de Métricas y SLAs",
+  "version": "1.1.0",
+  "bounded_context": "Metrics_and_SLA",
+  "archetype": "Servicio",
+  "execution_pattern": "LangGraph",
+  "single_responsibility_summary": "Cálculo de tiempos segregados Dev vs Cliente, auditoría de matriz de SLAs y exportación a Excel.",
+  "contract": {
+    "input_events": [
+      "TareaJiraActualizada",
+      "IncidenciaConfirmada",
+      "CierrePeriodoMensual"
+    ],
+    "output_events": [
+      "MetricasConsolidadasGeneradas",
+      "AlertaRiesgoSLA"
+    ],
+    "state_schema_keys": [
+      "dev_hours",
+      "client_hours",
+      "sla_stats",
+      "period"
+    ]
+  },
+  "authorized_tools": [
+    {
+      "tool_name": "db_query_jira_state_history",
+      "purpose": "Consulta histórica de transiciones",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "db_query_incidents",
+      "purpose": "Consulta de incidencias por periodo",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "db_store_metrics_snapshot",
+      "purpose": "Persistencia de resumen mensual",
+      "is_write_operation": true,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "excel_export_metrics_workbook",
+      "purpose": "Generación del libro Excel corporativo",
+      "is_write_operation": true,
+      "hitl_level": "Autonomous"
+    }
+  ],
+  "governance": {
+    "max_iterations_per_task": 5,
+    "max_self_corrections": 3,
+    "max_token_budget_per_execution": 8000,
+    "timeout_seconds": 60
+  },
+  "system_prompt_path": "prompts/sub_agents/agente_metricas_sla.md"
+}

@@ -1,0 +1,50 @@
+{
+  "agent_id": "agente_agenda_optimizada",
+  "display_name": "Agente Gobernanza de Convocatorias Outlook (RACI)",
+  "version": "1.1.0",
+  "bounded_context": "Schedule_Optimizer",
+  "archetype": "Trabajador",
+  "execution_pattern": "LangGraph",
+  "single_responsibility_summary": "Filtrado quirúrgico de asistentes según matriz RACI por tecnología y emisión de convocatorias en Outlook.",
+  "contract": {
+    "input_events": [
+      "PlanificarSesionSeguimiento",
+      "SolicitudReunionDesbloqueo"
+    ],
+    "output_events": [
+      "ConvocatoriaQuirurgicaEnviada"
+    ],
+    "state_schema_keys": [
+      "technologies",
+      "selected_attendees",
+      "calendar_slot"
+    ]
+  },
+  "authorized_tools": [
+    {
+      "tool_name": "raci_matrix_query_assignees",
+      "purpose": "Consulta de matriz de responsabilidades",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "outlook_find_meeting_times",
+      "purpose": "Búsqueda de huecos sin colisión",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "outlook_create_calendar_event",
+      "purpose": "Creación de evento de calendario",
+      "is_write_operation": true,
+      "hitl_level": "Supervised"
+    }
+  ],
+  "governance": {
+    "max_iterations_per_task": 5,
+    "max_self_corrections": 3,
+    "max_token_budget_per_execution": 8000,
+    "timeout_seconds": 60
+  },
+  "system_prompt_path": "prompts/sub_agents/agente_agenda_optimizada.md"
+}

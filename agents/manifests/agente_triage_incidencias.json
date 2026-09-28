@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "agent_id": "agente_triage_incidencias",
+  "display_name": "Agente Triage Técnico de Incidencias AWS",
+  "version": "1.1.0",
+  "bounded_context": "Incident_Triage",
+  "archetype": "Trabajador",
+  "execution_pattern": "LangGraph",
+  "single_responsibility_summary": "Ingesta alertas SNS/email, verifica persistencia técnica en CloudWatch Logs y S3, descarta falsas alarmas y clasifica incidencias confirmadas con SLA.",
+  "contract": {
+    "input_events": ["AlertaCrudaRecibida"],
+    "output_events": ["IncidenciaConfirmada", "FalsaAlarmaDescartada"],
+    "state_schema_keys": ["raw_alert", "consecutive_count", "cloudwatch_evidence", "s3_evidence", "is_confirmed"]
+  },
+  "authorized_tools": [
+    {
+      "tool_name": "email_fetch_unread_alerts",
+      "purpose": "Lectura de notificaciones de alertas de servidores locales",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "aws_cloudwatch_filter_log_events",
+      "purpose": "Filtrado de excepciones y errores en grupos de logs de AWS",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "aws_s3_check_object_exists",
+      "purpose": "Comprobación de existencia de ficheros de entrada/salida para descartar falsas alarmas",
+      "is_write_operation": false,
+      "hitl_level": "Autonomous"
+    },
+    {
+      "tool_name": "db_incident_save_record",
+      "purpose": "Persistencia de la incidencia confirmada en la base de datos",
+      "is_write_operation": true,
+      "hitl_level": "Autonomous"
+    }
+  ],
+  "governance": {
+    "max_iterations_per_task": 4,
+    "max_self_corrections": 2,
+    "max_token_budget_per_execution": 6000,
+    "timeout_seconds": 45
+  },
+  "system_prompt_path": "prompts/sub_agents/agente_triage_incidencias.md"
+}

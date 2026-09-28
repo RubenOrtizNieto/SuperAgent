@@ -1,0 +1,40 @@
+{
+  "agent_id": "agente_reporting_steering",
+  "display_name": "Agente Generador Ejecutivo Steering Committee",
+  "version": "1.1.0",
+  "bounded_context": "Executive_Reporting",
+  "archetype": "Trabajador",
+  "execution_pattern": "Pipeline_Sequential",
+  "single_responsibility_summary": "Compilación mensual de servicio y generación de presentaciones PowerPoint para directivos con punto de control HITL.",
+  "contract": {
+    "input_events": [
+      "MetricasConsolidadasGeneradas",
+      "SolicitudPresentacionSteering"
+    ],
+    "output_events": [
+      "PresentacionSteeringCommitteeGenerada",
+      "PausaAprobacionHumana"
+    ],
+    "state_schema_keys": [
+      "period",
+      "metrics_data",
+      "output_pptx",
+      "checkpoint_id"
+    ]
+  },
+  "authorized_tools": [
+    {
+      "tool_name": "pptx_generate_steering_presentation",
+      "purpose": "Inyección de datos en plantilla PPTX",
+      "is_write_operation": true,
+      "hitl_level": "Control_Gate_Maker_Checker"
+    }
+  ],
+  "governance": {
+    "max_iterations_per_task": 5,
+    "max_self_corrections": 3,
+    "max_token_budget_per_execution": 8000,
+    "timeout_seconds": 60
+  },
+  "system_prompt_path": "prompts/sub_agents/agente_reporting_steering.md"
+}
