@@ -1,0 +1,200 @@
+# orchestration_config.yaml
+# Versión: 1.0.0
+# Propósito: Configuración de entorno y herramientas del Meta-Agente Orquestador.
+#            Define el motor de arquitectura AFlow/MCTS, la integración MCP y
+#            el sistema de evolución autónoma de prompts (SePO).
+# ─────────────────────────────────────────────────────────────────────────────
+
+project: "Ecosistema_Multiagente_Base"
+version: "1.0.0"
+description: >
+  Fichero de configuración maestro para el Meta-Agente Orquestador.
+  Gobierna el descubrimiento de flujos óptimos mediante Monte Carlo Tree Search
+  (AFlow), la integración segura de herramientas vía Model Context Protocol (MCP)
+  y la evolución autónoma de prompts de sub-agentes (SePO).
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MOTOR DE ARQUITECTURA — AFlow (Monte Carlo Tree Search)
+# ─────────────────────────────────────────────────────────────────────────────
+architecture_engine:
+  discovery_mode: "AFlow_MCTS"
+  # Número máximo de rondas de búsqueda MCTS para encontrar el flujo óptimo.
+  # Cada ronda evalúa un nodo del árbol de posibles topologías de agentes.
+  max_search_rounds: 20
+
+  evaluation_metrics:
+    - name: "accuracy"
+      weight: 0.45
+      description: "Tasa de éxito de tareas completadas correctamente en el primer intento."
+    - name: "cost_efficiency"
+      weight: 0.30
+      description: "Tokens consumidos por unidad de tarea completada (menor es mejor)."
+    - name: "latency"
+      weight: 0.25
+      description: "Tiempo p95 desde el disparo del evento hasta la finalización del flujo."
+
+  # Operadores de mutación del árbol MCTS.
+  # En cada ronda, el motor selecciona uno o más operadores para explorar variaciones.
+  mutation_operators:
+    - id: "Generate"
+      description: >
+        Propone una nueva topología de agentes desde cero dado el contexto del dominio.
+        Usado en las primeras rondas de exploración (alta entropía).
+
+    - id: "Review_and_Revise"
+      description: >
+        Toma una topología existente, la critica y propone una versión mejorada.
+        Usado en rondas intermedias para refinar flujos prometedores.
+
+    - id: "Ensemble"
+      description: >
+        Combina los mejores elementos de dos topologías distintas en una sola.
+        Operador de convergencia para rondas avanzadas.
+
+    - id: "Tester_Refiner_Loop"
+      description: >
+        Genera casos de prueba sintéticos para la topología, los ejecuta en simulación
+        y aplica correcciones basadas en los fallos detectados.
+        Operador de validación final antes de seleccionar el flujo ganador.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# INTEGRACIÓN DE HERRAMIENTAS — Model Context Protocol (MCP)
+# ─────────────────────────────────────────────────────────────────────────────
+tool_integration:
+  protocol: "Model_Context_Protocol_v1"
+
+  openapi_parsing:
+    # Si true, rechaza especificaciones OpenAPI con tipos ambiguos o sin descripción.
+    strict_typing: true
+    # Si true, el Meta-Agente reescribe las descripciones de los endpoints y parámetros
+    # para que sean semánticamente ricas y comprensibles por los sub-agentes LLM.
+    llm_enhanced_descriptions: true
+    # Versión mínima de especificación OpenAPI aceptada.
+    min_openapi_version: "3.0.0"
+
+  auth_injection:
+    # Las credenciales NUNCA se almacenan en el agente ni en el prompt.
+    # El gateway MCP inyecta autenticación en el momento de la llamada.
+    mode: "environment_variables"
+    # Referencia al fichero de mapeo: variable_env → servicio_externo
+    credential_map_file: "config/credential_map.yaml"
+    # Si el servicio externo requiere OAuth2 con flujo de callback interactivo.
+    require_oauth_callback: false
+    # Política ante credencial no encontrada: "fail_hard" o "skip_and_warn"
+    missing_credential_policy: "fail_hard"
+
+  # Servidores MCP registrados. Cada entrada define un servidor de herramientas.
+  # El Meta-Agente descubrirá automáticamente las tools disponibles en cada servidor.
+  registered_mcp_servers:
+    - id: "teams_gateway"
+      name: "Microsoft Teams Bot Server"
+      transport: "stdio"
+      command: "python"
+      args: ["mcp_servers/teams_server.py"]
+      env_prefix: "TEAMS_"
+      openapi_spec: "specs/tools_spec.yaml"
+
+    - id: "jira_gateway"
+      name: "Jira Cloud / DC Integration Server"
+      transport: "stdio"
+      command: "python"
+      args: ["mcp_servers/jira_server.py"]
+      env_prefix: "JIRA_"
+      openapi_spec: "specs/tools_spec.yaml"
+
+    - id: "aws_observability_gateway"
+      name: "AWS CloudWatch & S3 Verification Server"
+      transport: "stdio"
+      command: "python"
+      args: ["mcp_servers/aws_server.py"]
+      env_prefix: "AWS_"
+      openapi_spec: "specs/tools_spec.yaml"
+
+    - id: "analytics_db_gateway"
+      name: "Structured Storage & Excel Reporting Server"
+      transport: "stdio"
+      command: "python"
+      args: ["mcp_servers/db_server.py"]
+      env_prefix: "DB_"
+      openapi_spec: "specs/tools_spec.yaml"
+
+    - id: "outlook_calendar_gateway"
+      name: "Microsoft Outlook Calendar RACI Server"
+      transport: "stdio"
+      command: "python"
+      args: ["mcp_servers/outlook_server.py"]
+      env_prefix: "OUTLOOK_"
+      openapi_spec: "specs/tools_spec.yaml"
+
+    - id: "powerbi_gateway"
+      name: "Microsoft Power BI Streaming & Refresh Server"
+      transport: "stdio"
+      command: "python"
+      args: ["mcp_servers/powerbi_server.py"]
+      env_prefix: "POWERBI_"
+      openapi_spec: "specs/tools_spec.yaml"
+
+    - id: "pptx_generator_gateway"
+      name: "Steering Committee PPTX Generation Server"
+      transport: "stdio"
+      command: "python"
+      args: ["mcp_servers/pptx_server.py"]
+      env_prefix: "PPTX_"
+      openapi_spec: "specs/tools_spec.yaml"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# EVOLUCIÓN AUTÓNOMA DE PROMPTS — SePO (Self-Evolving Prompt Optimization)
+# ─────────────────────────────────────────────────────────────────────────────
+agent_prompt_evolution:
+  engine: "SePO"
+  description: >
+    SePO observa las trazas de ejecución de los sub-agentes, identifica patrones
+    de fallo o baja eficacia, y propone variantes del System Prompt mejoradas.
+    Las variantes se evalúan mediante A/B testing controlado antes de desplegarse.
+
+  feedback_loop: "Trace-Guided_Proposal"
+  # Si true, el sistema fuerza un porcentaje de ejecuciones con prompts deliberadamente
+  # subóptimos para generar ejemplos de fallo y mejorar la robustez del ciclo de aprendizaje.
+  misalignment_sampling: true
+  misalignment_sampling_rate: 0.05  # 5% de ejecuciones en modo "stress"
+
+  # Número mínimo de trazas de fallo antes de proponer una revisión de prompt.
+  min_failure_traces_for_revision: 10
+  # Número máximo de variantes de prompt en evaluación simultánea.
+  max_concurrent_variants: 3
+  # Umbral de mejora mínima requerida para adoptar un nuevo prompt (vs. el actual).
+  adoption_improvement_threshold: 0.05  # +5% en la métrica principal
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CONFIGURACIÓN DE LOGGING Y TRAZABILIDAD
+# ─────────────────────────────────────────────────────────────────────────────
+observability:
+  # Nivel de log: "DEBUG" | "INFO" | "WARNING" | "ERROR"
+  log_level: "INFO"
+  # Cada ejecución de agente genera una traza con correlation_id único.
+  distributed_tracing: true
+  trace_backend: "opentelemetry"  # Compatible con Jaeger, Zipkin, Cloud Trace
+  # Las trazas completas de razonamiento interno NUNCA se transmiten entre agentes.
+  # Solo se loguean localmente para análisis SePO.
+  internal_reasoning_log: "local_only"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ENTORNOS DE DESPLIEGUE
+# ─────────────────────────────────────────────────────────────────────────────
+environments:
+  development:
+    max_token_budget_per_session: 20000
+    allow_mcts_search: false   # Búsqueda MCTS desactivada en dev (usa topología fija)
+    hitl_enforcement: "relaxed"
+
+  staging:
+    max_token_budget_per_session: 35000
+    allow_mcts_search: true
+    hitl_enforcement: "strict"
+
+  production:
+    max_token_budget_per_session: 50000
+    allow_mcts_search: true
+    hitl_enforcement: "strict"
+    # En producción, cualquier modificación de prompt debe pasar por revisión humana.
+    prompt_change_requires_human_approval: true

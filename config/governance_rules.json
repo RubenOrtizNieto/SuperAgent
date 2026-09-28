@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "governance_rules.json",
+  "title": "SuperAgent — Governance Rules v1.0.0",
+  "description": "Reglas operativas de cortacircuito, matriz HITL y medidas anti-deriva semántica para el ecosistema multiagente SuperAgent. Este fichero es leído en tiempo de ejecución por el Meta-Agente Orquestador y por cada sub-agente generado.",
+  "version": "1.0.0",
+  "last_updated": "2026-09-28",
+
+  "observability": {
+    "framework": "AgentOps_CLEAR",
+    "description": "Sistema de observabilidad continua basado en las métricas CLEAR: Coste, Latencia, Eficacia, Agarantía y Fiabilidad.",
+    "metrics_tracked": [
+      {
+        "id": "p95_latency",
+        "display_name": "Latencia p95",
+        "unit": "milliseconds",
+        "alert_threshold": 10000,
+        "critical_threshold": 30000,
+        "description": "Percentil 95 del tiempo de respuesta de un agente desde la recepción del evento hasta la emisión del resultado."
+      },
+      {
+        "id": "token_usage_per_task",
+        "display_name": "Tokens por Tarea",
+        "unit": "tokens",
+        "alert_threshold": 8000,
+        "critical_threshold": 15000,
+        "description": "Consumo total de tokens (prompt + completion) para completar una única tarea atómica."
+      },
+      {
+        "id": "success_rate",
+        "display_name": "Tasa de Éxito",
+        "unit": "percentage",
+        "alert_threshold": 85,
+        "evaluation": "lower_is_worse",
+        "description": "Porcentaje de tareas completadas sin intervención humana ni reintentos."
+      },
+      {
+        "id": "semantic_drift_variance",
+        "display_name": "Varianza de Deriva Semántica",
+        "unit": "cosine_distance",
+        "alert_threshold": 0.15,
+        "critical_threshold": 0.30,
+        "description": "Distancia coseno entre el embedding del objetivo original y el embedding del resultado producido. Valores altos indican que el agente se alejó del objetivo inicial."
+      }
+    ],
+
+    "circuit_breakers": {
+      "description": "Cortacircuitos que detienen la ejecución y escalan al operador humano cuando se superan los umbrales.",
+      "max_repetition_loops": {
+        "value": 3,
+        "description": "Número máximo de veces que un agente puede llamar a la misma herramienta con los mismos parámetros antes de considerarlo un bucle de degeneración.",
+        "action_on_breach": "pause_and_escalate"
+      },
+      "max_self_corrections": {
+        "value": 3,
+        "description": "Número máximo de auto-correcciones que un agente puede aplicar a su propio output antes de escalar.",
+        "action_on_breach": "pause_and_escalate"
+      },
+      "max_token_budget_per_session": {
+        "value": 50000,
+        "unit": "tokens",
+        "description": "Presupuesto máximo de tokens por sesión completa. Incluye todos los agentes involucrados.",
+        "action_on_breach": "pause_and_escalate"
+      },
+      "max_iterations_per_task": {
+        "value": 5,
+        "description": "Número máximo de iteraciones de planificación-ejecución por tarea atómica.",
+        "action_on_breach": "fail_gracefully_and_log"
+      },
+      "action_on_breach": "pause_and_escalate",
+      "escalation_target": {
+        "type": "human_operator",
+        "notification_channels": ["dashboard_alert", "email"],
+        "include_execution_trace": true,
+        "include_last_n_messages": 10
+      }
+    }
+  },
+
+  "human_in_the_loop_matrix": {
+    "description": "Matriz de decisión que determina el nivel de intervención humana requerida para cada tipo de acción del agente. Evaluada en tiempo real antes de ejecutar cualquier acción con efectos secundarios.",
+    "evaluation_criteria": [
+      {
+        "id": "reversibility",
+        "description": "¿Puede la acción deshacerse sin pérdida de datos o impacto financiero?",
+        "values": ["reversible", "partially_reversible", "irreversible"]
+      },
+      {
+        "id": "blast_radius",
+        "description": "¿Cuántos registros, usuarios o sistemas se ven afectados si la acción es incorrecta?",
+        "values": ["low", "medium", "high"]
+      },
+      {
+        "id": "data_sensitivity",
+        "description": "¿Qué tipo de datos maneja la acción?",
+        "values": ["read_only_data", "internal_data", "PII_data", "financial_data"]
+      }
+    ],
+
+    "enforcement_levels": {
+      "Autonomous": {
+        "description": "El agente ejecuta la acción de forma completamente autónoma sin notificación previa.",
+        "conditions": {
+          "reversibility": "reversible",
+          "blast_radius": "low",
+          "data_sensitivity": "read_only_data"
+        },
+        "action": "execute_and_log",
+        "audit_trail": true,
+        "examples": [
+          "Consultar el estado de un registro en BBDD (solo lectura).",
+          "Generar un borrador de email sin enviarlo.",
+          "Calcular métricas sobre datos históricos."
+        ]
+      },
+      "Supervised": {
+        "description": "El agente ejecuta la acción pero notifica al humano para revisión post-ejecución. El humano puede revertir dentro de una ventana de tiempo.",
+        "conditions": {
+          "reversibility": "reversible",
+          "blast_radius": "medium",
+          "data_sensitivity": ["internal_data"]
+        },
+        "action": "agent_prepares_draft_human_reviews_post_execution",
+        "review_window_minutes": 30,
+        "audit_trail": true,
+        "examples": [
+          "Actualizar el estado de una solicitud en el sistema CRM.",
+          "Enviar notificación interna a un equipo.",
+          "Crear un nuevo registro en BBDD no crítica."
+        ]
+      },
+      "Control_Gate_Maker_Checker": {
+        "description": "El flujo se PAUSA completamente. El agente prepara la acción pero NO la ejecuta hasta recibir aprobación humana explícita.",
+        "conditions": {
+          "reversibility": "irreversible",
+          "data_sensitivity": ["financial_data", "PII_data"],
+          "trigger_keywords": [
+            "financial_transaction",
+            "PII_modification",
+            "delete_record",
+            "send_external_communication",
+            "modify_access_permissions",
+            "bulk_operation"
+          ]
+        },
+        "action": "pause_workflow_require_explicit_human_approval",
+        "timeout_policy": {
+          "mode": "deny_by_default",
+          "timeout_minutes": 60,
+          "on_timeout": "reject_action_and_notify",
+          "description": "Si no se recibe aprobación en el tiempo límite, la acción es RECHAZADA automáticamente. Nunca aprobada por timeout."
+        },
+        "required_approvers": 1,
+        "audit_trail": true,
+        "examples": [
+          "Envío de presentación .pptx final al Steering Committee o directivos de cliente.",
+          "Convocatoria de reunión con directores del cliente sin previa confirmación del Lead.",
+          "Modificación o eliminación masiva de incidencias en la base de datos.",
+          "Revocar o conceder permisos de acceso a sistemas."
+        ]
+      }
+    },
+
+    "anti_drift_measures": {
+      "description": "Medidas técnicas para prevenir la Deriva Semántica (Semantic Drift) y la Amplificación en Cascada entre agentes.",
+      "goal_anchoring": {
+        "enabled": true,
+        "description": "Cada agente re-lee el objetivo original del Bounded Context al inicio de cada tarea para anclar su razonamiento.",
+        "anchor_refresh_interval_steps": 5
+      },
+      "context_sharing": {
+        "mode": "summaries_only",
+        "description": "Los agentes solo comparten resúmenes de estado estructurados (JSON Schema validado). NUNCA hilos completos de razonamiento interno.",
+        "max_summary_tokens": 500,
+        "schema_validation": true
+      },
+      "prohibit_full_reasoning_traces_transfer": {
+        "enabled": true,
+        "enforcement": "hard_block",
+        "description": "El sistema intercepta y rechaza cualquier mensaje inter-agente que contenga marcadores de razonamiento interno (chain-of-thought, scratchpad, etc.)."
+      },
+      "cascade_amplification_guard": {
+        "enabled": true,
+        "description": "Si un agente downstream recibe un input con confianza < 0.7, debe solicitar confirmación al agente upstream antes de continuar.",
+        "confidence_threshold": 0.70,
+        "action_below_threshold": "request_upstream_confirmation"
+      }
+    }
+  },
+
+  "security_policies": {
+    "credential_management": {
+      "mode": "mcp_gateway_injection",
+      "description": "Ninguna credencial (API keys, tokens, passwords) puede estar embebida en prompts, código de agentes ni ficheros de configuración no cifrados.",
+      "allowed_storage_locations": ["environment_variables", "secret_manager_vault"],
+      "prohibited_locations": ["agent_system_prompt", "agent_code", "git_repository"]
+    },
+    "principle_of_least_privilege": {
+      "enabled": true,
+      "description": "Cada agente solo tiene acceso a las herramientas estrictamente necesarias para su Bounded Context. El Meta-Agente no otorga acceso adicional sin justificación documentada."
+    },
+    "audit_log_retention_days": 90
+  }
+}

@@ -1,0 +1,249 @@
+openapi: 3.1.0
+info:
+  title: SuperAgent Tooling Gateway (Model Context Protocol)
+  description: >
+    Especificación de herramientas para el ecosistema multiagente SuperAgent.
+    Todas las llamadas se enrutan mediante el gateway MCP, inyectando credenciales
+    desde variables de entorno y protegiendo el aislamiento de los agentes.
+  version: 1.0.0
+
+servers:
+  - url: http://mcp-gateway.local/v1
+    description: Gateway MCP Local de Integración
+
+paths:
+  # ── Microsoft Teams Tools ──────────────────────────────────────────────────
+  /teams/channel/mention:
+    post:
+      operationId: teams_send_channel_mention
+      summary: Enviar mensaje al canal conjunto mencionando específicamente al usuario
+      description: Abre o continúa un hilo en el canal de Teams del equipo mencionando al desarrollador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel_id, user_email, message_markdown]
+              properties:
+                channel_id: { type: string }
+                user_email: { type: string, format: email }
+                message_markdown: { type: string }
+      responses:
+        "200":
+          description: Mensaje emitido con éxito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  thread_id: { type: string }
+                  timestamp: { type: string, format: date-time }
+
+  # ── Jira Tools ─────────────────────────────────────────────────────────────
+  /jira/sprint/issues:
+    get:
+      operationId: jira_get_active_sprint_issues
+      summary: Obtener tareas activas del sprint para un asignado
+      parameters:
+        - name: assignee_email
+          in: query
+          required: true
+          schema: { type: string }
+        - name: sprint_id
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Lista de tareas en sprint
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    key: { type: string }
+                    summary: { type: string }
+                    status: { type: string }
+                    original_estimate_hours: { type: number }
+
+  /jira/issue/status:
+    post:
+      operationId: jira_update_issue_status
+      summary: Transicionar estado de tarea y registrar comentario opcional
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [issue_key, target_status]
+              properties:
+                issue_key: { type: string }
+                target_status: { type: string }
+                comment: { type: string }
+      responses:
+        "200":
+          description: Estado transicionado correctamente
+
+  /jira/issue/worklog:
+    post:
+      operationId: jira_log_work
+      summary: Imputar tiempo de trabajo a una tarea
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [issue_key, time_spent_seconds]
+              properties:
+                issue_key: { type: string }
+                time_spent_seconds: { type: integer }
+                comment: { type: string }
+      responses:
+        "200":
+          description: Worklog registrado
+
+  # ── AWS Observability Tools (CloudWatch & S3) ──────────────────────────────
+  /aws/cloudwatch/filter-logs:
+    post:
+      operationId: aws_cloudwatch_filter_log_events
+      summary: Buscar patrones de error en CloudWatch Logs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [log_group_name, filter_pattern, start_time_epoch]
+              properties:
+                log_group_name: { type: string }
+                filter_pattern: { type: string }
+                start_time_epoch: { type: integer }
+                end_time_epoch: { type: integer }
+      responses:
+        "200":
+          description: Eventos encontrados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  matched_events_count: { type: integer }
+                  sample_messages: { type: array, items: { type: string } }
+
+  /aws/s3/check-object:
+    post:
+      operationId: aws_s3_check_object_exists
+      summary: Verificar presencia de ficheros en bucket de entrada o salida
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bucket_name, prefix]
+              properties:
+                bucket_name: { type: string }
+                prefix: { type: string }
+                expected_date: { type: string, format: date }
+      responses:
+        "200":
+          description: Verificación completada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exists: { type: boolean }
+                  matching_keys: { type: array, items: { type: string } }
+                  latest_timestamp: { type: string, format: date-time }
+
+  # ── Structured Database & Excel Tools ──────────────────────────────────────
+  /db/incidents/save:
+    post:
+      operationId: db_incident_save_record
+      summary: Guardar o actualizar registro de incidencia confirmada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [incident_id, detection_timestamp, system, technology, severity, sla_hours]
+              properties:
+                incident_id: { type: string }
+                detection_timestamp: { type: string, format: date-time }
+                system: { type: string }
+                technology: { type: string }
+                severity: { type: string, enum: [Muy Alta, Alta, Media, Baja, Muy Baja] }
+                sla_hours: { type: integer }
+                responsible_team: { type: string }
+                status: { type: string, default: "Abierta" }
+      responses:
+        "201":
+          description: Incidencia registrada en almacén estructurado
+
+  /db/metrics/export-excel:
+    post:
+      operationId: excel_export_metrics_workbook
+      summary: Exportar métricas de ciclo, tiempos Dev/Cliente y SLAs a libro Excel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period_id, target_file_path]
+              properties:
+                period_id: { type: string }
+                target_file_path: { type: string }
+      responses:
+        "200":
+          description: Archivo Excel generado con éxito
+
+  # ── Microsoft Outlook Calendar Tools ───────────────────────────────────────
+  /outlook/calendar/events:
+    post:
+      operationId: outlook_create_calendar_event
+      summary: Crear evento en calendario de Outlook con asistentes filtrados por RACI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject, attendee_emails, start_time, end_time, agenda_body]
+              properties:
+                subject: { type: string }
+                attendee_emails: { type: array, items: { type: string, format: email } }
+                start_time: { type: string, format: date-time }
+                end_time: { type: string, format: date-time }
+                agenda_body: { type: string }
+      responses:
+        "201":
+          description: Convocatoria emitida correctamente
+
+  # ── PowerPoint (.PPTX) Generation Tools ───────────────────────────────────
+  /pptx/generate-steering:
+    post:
+      operationId: pptx_generate_steering_presentation
+      summary: Generar presentación de Steering Committee a partir de plantilla corporativa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [template_path, period_month, output_path, metrics_data]
+              properties:
+                template_path: { type: string }
+                period_month: { type: string }
+                output_path: { type: string }
+                metrics_data: { type: object }
+      responses:
+        "200":
+          description: Presentación PPTX compilada y lista para revisión humana

@@ -1,0 +1,70 @@
+# Ubiquitous Language (Lenguaje Ubicuo)
+# Proyecto: SuperAgent — Gestión de Proyecto y Servicio TI
+# Versión: 1.0.0
+# ─────────────────────────────────────────────────────────────────────────────
+
+ubiquitous_language:
+  # ── Conceptos de Ciclo de Vida y Tareas (Jira) ──────────────────────────────
+  "Tarea de Sprint":
+    definition: "Unidad atómica de trabajo asignada a un desarrollador dentro del sprint activo en Jira."
+    aliases: ["jira_issue", "user_story", "tarea"]
+    owner_context: "Sprint_Tracking"
+
+  "Estado de Flujo":
+    definition: "Etapa formal del ciclo de vida de una tarea. Los estados válidos son: 'pendiente de comenzar', 'en analisis', 'analizado', 'in desarrollo', 'feedback', 'sqa', 'desarrollado', 'cerrado'."
+    owner_context: "Sprint_Tracking"
+
+  "Tiempo de Dedicación Dev":
+    definition: "Tiempo acumulado que una tarea permanece en estados bajo responsabilidad activa del equipo proveedor ('en analisis', 'in desarrollo', 'sqa', 'desarrollado' pre-entrega)."
+    aliases: ["lead_time_dev", "tiempo_proveedor"]
+    owner_context: "Metrics_and_SLA"
+    NOT_to_be_confused_with: "Tiempo de Dedicación Cliente"
+
+  "Tiempo de Dedicación Cliente":
+    definition: "Tiempo acumulado que una tarea permanece en espera de acción, revisión, definición o validación por parte del cliente (estados 'feedback', 'analizado' por bloqueo de negocio, o UAT)."
+    aliases: ["waiting_on_client", "lead_time_cliente"]
+    owner_context: "Metrics_and_SLA"
+    NOT_to_be_confused_with: "Tiempo de Dedicación Dev"
+
+  "Bloqueo Mayor (Major Blocker)":
+    definition: "Impedimento crítico que detiene el desarrollo y fuerza la transición de una tarea desde 'in desarrollo' de vuelta a 'analizado', registrando un comentario con etiqueta [BLOCKER]."
+    owner_context: "Sprint_Tracking"
+
+  # ── Conceptos de Reuniones e Inteligencia de Audio ───────────────────────────
+  "Sesión de Seguimiento":
+    definition: "Reunión periódica sincronizada (diaria/semanal) con el equipo o el cliente donde se revisan avances, bloqueos y acuerdos."
+    owner_context: "Meeting_Intelligence"
+
+  "Punto Clave (Action Item)":
+    definition: "Compromiso o acuerdo derivado de una reunión con responsable y plazo explícito que debe traducirse a una tarea en Jira."
+    aliases: ["action_item", "acuerdo"]
+    owner_context: "Meeting_Intelligence"
+
+  # ── Conceptos de Incidencias y Observabilidad AWS ───────────────────────────
+  "Alerta Cruda":
+    definition: "Notificación entrante por SNS o correo de servidor local que reporta un posible malfuncionamiento en un proceso o sistema."
+    aliases: ["raw_alert", "sns_notification"]
+    owner_context: "Incident_Triage"
+
+  "Falsa Alarma":
+    definition: "Alerta que no cumple la regla de persistencia (menos de 3 alertas consecutivas / menos de 3 horas continuas) o cuyos ficheros faltantes fueron procesados en bucket S3 o FTP destino."
+    owner_context: "Incident_Triage"
+    NOT_to_be_confused_with: "Incidencia Confirmada"
+
+  "Incidencia Confirmada":
+    definition: "Fallo verificado que persiste por 3 o más ejecuciones consecutivas (o 3+ horas ininterrumpidas) y donde se comprobó la ausencia de ficheros en S3/FTP y la presencia de errores en CloudWatch."
+    aliases: ["real_incident", "incidencia_real"]
+    owner_context: "Incident_Triage"
+
+  "SLA de Resolución":
+    definition: "Tiempo máximo comprometido entre la detección de una Incidencia Confirmada y su resolución, fijado por su severidad: Muy Alta (3h), Alta (24h), Media (72h), Baja (120h), Muy Baja (168h)."
+    owner_context: "Metrics_and_SLA"
+
+  # ── Conceptos Ejecutivos y Gobierno ─────────────────────────────────────────
+  "Steering Committee (Comité de Dirección)":
+    definition: "Reunión mensual de alto nivel entre directivos del cliente y del proveedor para evaluar KPIs, SLA breaches, backlog y definir metas estratégicas."
+    owner_context: "Executive_Reporting"
+
+  "Convocatoria Quirúrgica":
+    definition: "Invitación de calendario enviada exclusivamente a los perfiles cuya matriz RACI o asignación de tarea coincide con el orden del día de la reunión, excluyendo asistentes no imprescindibles."
+    owner_context: "Schedule_Optimizer"
