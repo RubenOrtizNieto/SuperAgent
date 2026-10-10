@@ -211,5 +211,52 @@
       "description": "Cada agente solo tiene acceso a las herramientas estrictamente necesarias para su Bounded Context. El Meta-Agente no otorga acceso adicional sin justificación documentada."
     },
     "audit_log_retention_days": 90
+  },
+
+  "ecc_hooks_and_guardrails": {
+    "enabled": true,
+    "framework": "ECC_Universal_AgentShield_v2",
+    "description": "Integración operativa de hooks, guardrails y salvaguardas del repositorio ECC para todos los agentes del ecosistema.",
+    "active_hooks": {
+      "gateguard": {
+        "enabled": true,
+        "mode": "strict_fact_enforcement",
+        "description": "Bloquea parámetros de herramientas no fundamentados en evidencias previas verificadas (anti-alucinación)."
+      },
+      "secret_leak_detector": {
+        "enabled": true,
+        "mode": "pre_response_scan",
+        "block_on_detection": true,
+        "patterns": ["api_key", "bearer_token", "private_key", "password", "aws_secret"]
+      },
+      "pre_commit_quality_check": {
+        "enabled": true,
+        "run_linter": true,
+        "prohibit_console_log": true,
+        "prohibit_debugger": true
+      },
+      "pre_compact_memory_preservation": {
+        "enabled": true,
+        "snapshot_target": ".agents/hooks/memory-persistence/",
+        "save_session_state": true
+      },
+      "cost_tracker": {
+        "enabled": true,
+        "telemetry_channel": "local_clear_metrics",
+        "max_session_cost_usd": 5.0
+      }
+    },
+    "ecc_specialist_network": {
+      "enabled": true,
+      "maker_checker_enabled": true,
+      "max_autonomous_corrections": 3,
+      "standard_checkers": {
+        "code_generation": "code-reviewer",
+        "security_sensitive": "security-reviewer",
+        "database_operations": "database-reviewer",
+        "performance_critical": "performance-optimizer",
+        "error_troubleshooting": "silent-failure-hunter"
+      }
+    }
   }
 }

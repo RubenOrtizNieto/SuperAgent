@@ -100,6 +100,29 @@ class AgentLinter:
                 agent_id=manifest.agent_id
             ))
 
+        # 4. Verificación de Integración de Skills y Colaboradores ECC
+        if manifest.ecc_skills:
+            from services.ecc_registry_service import ecc_registry
+            for skill_id in manifest.ecc_skills:
+                if skill_id not in ecc_registry.skills:
+                    violations.append(AgentLintViolation(
+                        code="WARN_UNKNOWN_ECC_SKILL",
+                        severity="WARNING",
+                        message=f"La skill '{skill_id}' declarada en ecc_skills no existe en el catálogo ECC (.agents/skills/).",
+                        agent_id=manifest.agent_id
+                    ))
+
+        if manifest.ecc_collaborators:
+            from services.ecc_registry_service import ecc_registry
+            for collab_id in manifest.ecc_collaborators:
+                if collab_id not in ecc_registry.agents:
+                    violations.append(AgentLintViolation(
+                        code="WARN_UNKNOWN_ECC_COLLABORATOR",
+                        severity="WARNING",
+                        message=f"El colaborador '{collab_id}' declarado en ecc_collaborators no existe en el catálogo de agentes ECC (prompts/ecc_agents/).",
+                        agent_id=manifest.agent_id
+                    ))
+
         return violations
 
     @classmethod
@@ -117,13 +140,14 @@ class AgentLinter:
         with open(prompt_path, "r", encoding="utf-8") as f:
             content = f.read()
 
-        # Medición de presupuesto de tokens
+        # Medición de presupuesto de tokens (umbral dinámico: 1800 si incluye bloque ECC enriquecido, 1200 base)
         token_count = TokenOptimizer.estimate_tokens(content)
-        if token_count > 1200:
+        max_allowed_tokens = 1800 if "<ecc_skills_and_capabilities>" in content else 1200
+        if token_count > max_allowed_tokens:
             violations.append(AgentLintViolation(
                 code="WARN_PROMPT_TOKEN_OVERSIZE",
                 severity="WARNING",
-                message=f"El prompt base tiene {token_count} tokens (> 1200 recomendados). Requiere compactación semántica.",
+                message=f"El prompt base tiene {token_count} tokens (> {max_allowed_tokens} recomendados). Requiere compactación semántica.",
                 agent_id=agent_id
             ))
 

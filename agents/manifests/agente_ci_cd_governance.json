@@ -1,0 +1,51 @@
+{
+  "agent_id": "agente_ci_cd_governance",
+  "display_name": "Agente Gobernanza y Despliegue CI/CD Seguro",
+  "version": "1.0.0",
+  "bounded_context": "CI_CD_Governance",
+  "archetype": "Trabajador",
+  "execution_pattern": "LangGraph",
+  "single_responsibility_summary": "Auditoría de calidad pre-despliegue, ejecución de pipeline CI/CD y verificación de puertas de entrega con rollback autónomo.",
+  "contract": {
+    "input_events": [
+      "SolicitudDespliegueRecibida",
+      "CommitMergeado"
+    ],
+    "output_events": [
+      "DespliegueExitoso",
+      "RollbackEjecutado"
+    ],
+    "state_schema_keys": [
+      "deployment_id",
+      "git_commit",
+      "eval_status",
+      "rollback_needed"
+    ]
+  },
+  "authorized_tools": [],
+  "governance": {
+    "max_iterations_per_task": 5,
+    "max_self_corrections": 3,
+    "max_token_budget_per_execution": 8000,
+    "timeout_seconds": 60
+  },
+  "system_prompt_path": "prompts/sub_agents/agente_ci_cd_governance.md",
+  "ecc_skills": [
+    "verification-loop",
+    "delivery-gate",
+    "git-workflow",
+    "security-review",
+    "tdd-workflow"
+  ],
+  "ecc_collaborators": [
+    "security-reviewer",
+    "code-reviewer",
+    "silent-failure-hunter"
+  ],
+  "ecc_hooks": [
+    "gateguard_policy_verification",
+    "pre_commit_quality_check",
+    "secret_leak_detector",
+    "cost_budget_tracker"
+  ]
+}

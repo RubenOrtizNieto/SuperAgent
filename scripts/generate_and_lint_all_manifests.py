@@ -133,14 +133,25 @@ def main():
 
     total_lint_errors = 0
 
+    # Guardar manifiestos base
     for item in MANIFESTS_DATA:
         manifest = AgentManifest(**item)
         file_path = os.path.join(manifests_dir, f"{manifest.agent_id}.json")
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(manifest.model_dump_json(indent=2))
 
-        print(f"\n[AGENTE] {manifest.display_name} ({manifest.agent_id})")
-        print(f"  ✔ Manifest JSON guardado en: {file_path}")
+    # Auditar dinámicamente todos los manifiestos presentes en el directorio (base + dotados con ECC)
+    all_manifest_files = [f for f in os.listdir(manifests_dir) if f.endswith(".json")]
+
+    for m_file in sorted(all_manifest_files):
+        m_path = os.path.join(manifests_dir, m_file)
+        with open(m_path, "r", encoding="utf-8") as f:
+            manifest_json = json.load(f)
+        manifest = AgentManifest(**manifest_json)
+
+        ecc_info = f" [ECC Skills: {len(manifest.ecc_skills)}]" if manifest.ecc_skills else ""
+        print(f"\n[AGENTE] {manifest.display_name} ({manifest.agent_id}){ecc_info}")
+        print(f"  ✔ Manifest JSON verificado en: {m_path}")
 
         # Linting de Manifest
         v_manifest = AgentLinter.lint_manifest(manifest)
@@ -165,7 +176,7 @@ def main():
 
     print("\n═══════════════════════════════════════════════════════════════════════════")
     if total_lint_errors == 0:
-        print("RESULTADO GLOBAL: 100% DE AGENTES Y PROMPTS AUDITADOS Y VALIDADOS CON ÉXITO")
+        print(f"RESULTADO GLOBAL: 100% DE AGENTES ({len(all_manifest_files)}) Y PROMPTS AUDITADOS Y VALIDADOS CON ÉXITO")
     else:
         print(f"RESULTADO GLOBAL: {total_lint_errors} ERRORES CRÍTICOS DETECTADOS")
     print("═══════════════════════════════════════════════════════════════════════════")

@@ -60,5 +60,8 @@
     "max_token_budget_per_execution": 8000,
     "timeout_seconds": 60
   },
-  "system_prompt_path": "prompts/sub_agents/agente_sprint_tracker.md"
+  "system_prompt_path": "prompts/sub_agents/agente_sprint_tracker.md",
+  "ecc_skills": [],
+  "ecc_collaborators": [],
+  "ecc_hooks": []
 }

@@ -62,6 +62,20 @@ class AgentManifest(BaseModel):
     authorized_tools: List[ToolPermissionMask] = Field(default_factory=list)
     governance: AgentGovernanceThresholds = Field(default_factory=AgentGovernanceThresholds)
     system_prompt_path: str = Field(..., description="Ruta relativa al fichero markdown del prompt")
+    
+    # Integración y potenciación con el ecosistema ECC (Everything Claude Code)
+    ecc_skills: List[str] = Field(
+        default_factory=list,
+        description="Lista de skills de ECC (.agents/skills/) dotadas a este agente para elevar sus capacidades operativas."
+    )
+    ecc_collaborators: List[str] = Field(
+        default_factory=list,
+        description="Sub-agentes especialistas de ECC (prompts/ecc_agents/) con los que este agente puede colaborar o delegar tareas de revisión."
+    )
+    ecc_hooks: List[str] = Field(
+        default_factory=list,
+        description="Políticas de salvaguarda y hooks de ejecución ECC activos (ej. gateguard, secret-scan, verification-loop)."
+    )
 
     @field_validator("authorized_tools")
     def validate_least_privilege(cls, v, values):

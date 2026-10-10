@@ -142,6 +142,56 @@ tool_integration:
       env_prefix: "PPTX_"
       openapi_spec: "specs/tools_spec.yaml"
 
+    # Servidores MCP integrados desde el ecosistema ECC
+    - id: "github_mcp_gateway"
+      name: "GitHub MCP Server (ECC)"
+      transport: "stdio"
+      command: "npx"
+      args: ["-y", "@modelcontextprotocol/server-github"]
+      env_prefix: "GITHUB_"
+      description: "Operaciones con repositorios, PRs, issues y ramas."
+
+    - id: "ecc_memory_vault_gateway"
+      name: "ECC Memory Vault & Longhand Server"
+      transport: "stdio"
+      command: "ecc-memory-mcp"
+      env_prefix: "ECC_MEMORY_"
+      description: "Almacenamiento persistente local y memoria episódica entre sesiones."
+
+    - id: "omega_memory_gateway"
+      name: "Omega Memory MCP Server"
+      transport: "stdio"
+      command: "uvx"
+      args: ["omega-memory", "serve"]
+      env_prefix: "OMEGA_"
+      description: "Grafo de conocimiento y memoria semántica multiagente coordinada."
+
+    - id: "sequential_thinking_gateway"
+      name: "Sequential Thinking MCP Server"
+      transport: "stdio"
+      command: "npx"
+      args: ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+      env_prefix: "THINK_"
+      description: "Cadena de razonamiento formal y resolución de problemas por descomposición."
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CAPA DE INTEGRACIÓN ECC (Everything Claude Code — 302 Skills + 71 Agentes)
+# ─────────────────────────────────────────────────────────────────────────────
+ecc_ecosystem_layer:
+  skills_root: ".agents/skills/"
+  agents_root: "prompts/ecc_agents/"
+  hooks_config: ".agents/hooks.json"
+  rules_root: ".agents/rules/"
+  mcp_config: ".agents/mcp_config.json"
+  auto_recommend_skills_on_process_generation: true
+  enable_agentic_maker_checker: true
+  default_checkers:
+    code: "code-reviewer"
+    security: "security-reviewer"
+    database: "database-reviewer"
+    performance: "performance-optimizer"
+    reliability: "silent-failure-hunter"
+
 # ─────────────────────────────────────────────────────────────────────────────
 # EVOLUCIÓN AUTÓNOMA DE PROMPTS — SePO (Self-Evolving Prompt Optimization)
 # ─────────────────────────────────────────────────────────────────────────────
